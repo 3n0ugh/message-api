@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: "message_app_user"
+      POSTGRES_PASSWORD: "message_app_pass"
+      POSTGRES_DB: "message"
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./migrations:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "sh -c 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}'" ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - message_net
+    ports:
+      - "5432:5432"
+
+networks:
+  message_net:
+    driver: bridge
+
+volumes:
+  pgdata:
