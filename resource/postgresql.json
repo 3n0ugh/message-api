@@ -1,0 +1,7 @@
+{
+  "host": "localhost",
+  "port": 5432,
+  "user": "message_app_user",
+  "password": "message_app_pass",
+  "database": "message"
+}
