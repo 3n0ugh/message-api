@@ -8,7 +8,6 @@ services:
       POSTGRES_DB: "message"
       POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
-      - ./migrations:/docker-entrypoint-initdb.d
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: [ "CMD-SHELL", "sh -c 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}'" ]
@@ -19,6 +18,20 @@ services:
       - message_net
     ports:
       - "5432:5432"
+
+  migrate:
+    image: migrate/migrate
+    networks:
+      - message_net
+    volumes:
+      - ./migrations:/migrations
+    command:
+      - -path=/migrations
+      - -database=postgres://message_app_user:message_app_pass@postgres:5432/message?sslmode=disable
+      - up
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 networks:
   message_net:

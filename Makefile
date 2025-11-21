@@ -1,0 +1,7 @@
+migrate-up:
+	docker run -v $(PWD)/migrations:/migrations --network host migrate/migrate \
+		-path=/migrations/ -database "postgresql://message_app_user:message_app_pass@localhost:5432/message?sslmode=disable" up
+
+migrate-down:
+	docker run -v $(PWD)/migrations:/migrations --network host migrate/migrate \
+		-path=/migrations/ -database "postgresql://message_app_user:message_app_pass@localhost:5432/message?sslmode=disable" down
