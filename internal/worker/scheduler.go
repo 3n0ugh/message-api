@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -101,7 +102,7 @@ func (s *Scheduler) processInitial() {
 
 	logger.Info("Processing all unsent messages on startup")
 	if err := s.service.ProcessAllUnsent(ctx); err != nil {
-		if ctx.Err() == context.Canceled {
+		if errors.Is(ctx.Err(), context.Canceled) {
 			logger.Info("Initial processing cancelled")
 			return
 		}
