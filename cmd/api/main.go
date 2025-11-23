@@ -1,3 +1,19 @@
+// @title           Message API
+// @version         1.0
+// @description     Automatic message sending system that sends 2 unsent messages every 2 minutes
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8080
+// @BasePath  /api/v1
+
+// @schemes   http
 package main
 
 import (
@@ -5,10 +21,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"log/slog"
 
+	"github.com/3n0ugh/message-api/docs"
 	"github.com/3n0ugh/message-api/internal/config"
 	"github.com/3n0ugh/message-api/internal/logger"
 	"github.com/3n0ugh/message-api/internal/persistence/postgresql"
@@ -17,6 +33,7 @@ import (
 	"github.com/3n0ugh/message-api/internal/transport/http"
 	"github.com/3n0ugh/message-api/internal/worker"
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/swagger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -49,14 +66,20 @@ func main() {
 
 	postgresqlRepo := postgresql.NewRepository(dbPool)
 
-	svc := service.NewSenderService(postgresqlRepo, redisRepo, c.GetWebhookURL())
+	svc := service.NewSenderService(postgresqlRepo, redisRepo, c.GetWebhookURL(), c.GetBatchSize())
 
 	jobScheduler := worker.NewScheduler(svc)
-	jobScheduler.Start(2 * time.Minute)
+	jobScheduler.Start(c.GetInterval())
 	defer jobScheduler.Stop()
 
 	app := fiber.New()
 	app.Use(http.NewLoggerMiddleware())
+
+	docs.SwaggerInfo.Host = "localhost:8080"
+	docs.SwaggerInfo.BasePath = "/api/v1"
+	docs.SwaggerInfo.Schemes = []string{"http"}
+
+	app.Get("/swagger/*", swagger.HandlerDefault)
 
 	httpHandler := http.NewHandler(jobScheduler, svc)
 	httpHandler.RegisterRoutes(app)

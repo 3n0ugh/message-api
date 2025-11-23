@@ -11,3 +11,9 @@ install-sqlc:
 
 sqlc: install-sqlc
 	sqlc generate
+
+install-swag:
+	@which swag > /dev/null || (echo "swag not found. Installing..." && go install github.com/swaggo/swag/cmd/swag@latest)
+
+swagger: install-swag
+	swag init -g cmd/api/main.go --output docs
