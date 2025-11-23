@@ -39,19 +39,23 @@ func (s *Scheduler) Start(interval time.Duration) {
 	s.quit = make(chan struct{})
 	s.ticker = time.NewTicker(interval)
 
-	s.wg.Add(1)
+	s.wg.Add(2)
+
+	go func() {
+		defer s.wg.Done()
+		s.processInitial()
+	}()
+
 	go func() {
 		defer func() {
 			s.wg.Done()
 			metrics.SchedulerRunning.Set(0)
 		}()
 
-		s.process()
-
 		for {
 			select {
 			case <-s.ticker.C:
-				s.process()
+				s.processRegular()
 			case <-s.quit:
 				return
 			}
@@ -79,36 +83,41 @@ func (s *Scheduler) Wait() {
 	s.wg.Wait()
 }
 
-func (s *Scheduler) process() {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+func (s *Scheduler) processInitial() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go func() {
+		select {
+		case <-s.quit:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+
+	if err := s.service.RecoverStuckMessages(ctx); err != nil {
+		logger.Error("recovering stuck messages", "error", err)
+	}
+
+	logger.Info("Processing all unsent messages on startup")
+	if err := s.service.ProcessAllUnsent(ctx); err != nil {
+		if ctx.Err() == context.Canceled {
+			logger.Info("Initial processing cancelled")
+			return
+		}
+		logger.Error("processing initial unsent messages", "error", err)
+	}
+}
+
+func (s *Scheduler) processRegular() {
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
 	defer cancel()
 
 	if err := s.service.RecoverStuckMessages(ctx); err != nil {
 		logger.Error("recovering stuck messages", "error", err)
 	}
 
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-s.quit:
-			return
-		default:
-		}
-
-		if err := s.service.ProcessBatch(ctx); err != nil {
-			logger.Error("processing batch", "error", err)
-			return
-		}
-
-		messages, err := s.service.GetUnsentCount(ctx)
-		if err != nil {
-			logger.Error("checking unsent count", "error", err)
-			return
-		}
-
-		if messages == 0 {
-			return
-		}
+	if err := s.service.ProcessBatch(ctx); err != nil {
+		logger.Error("processing regular batch", "error", err)
 	}
 }

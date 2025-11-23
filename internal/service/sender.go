@@ -202,3 +202,33 @@ func (s *SenderService) GetUnsentCount(ctx context.Context) (int64, error) {
 	}
 	return count, nil
 }
+
+func (s *SenderService) ProcessAllUnsent(ctx context.Context) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+
+		if err := s.ProcessBatch(ctx); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return errors.Wrap(err, "processing batch during initial load")
+		}
+
+		count, err := s.GetUnsentCount(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return errors.Wrap(err, "checking unsent count during initial load")
+		}
+
+		if count == 0 {
+			logger.Info("All unsent messages processed during startup")
+			return nil
+		}
+	}
+}
