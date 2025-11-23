@@ -1,6 +1,7 @@
 package http
 
 import (
+	"github.com/3n0ugh/message-api/internal/logger"
 	"strconv"
 	"time"
 
@@ -83,6 +84,7 @@ func (h *Handler) ListSentMessages(c *fiber.Ctx) error {
 
 	messages, err := h.service.GetSentMessages(c.Context(), limit, cursor)
 	if err != nil {
+		logger.Error("Retrieving sent messages", "error", err.Error())
 		return c.Status(fiber.StatusInternalServerError).JSON(ErrorResponse{
 			Error: "Retrieving sent messages",
 		})
