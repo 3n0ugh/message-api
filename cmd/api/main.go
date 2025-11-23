@@ -102,6 +102,9 @@ func main() {
 	<-quit
 	logger.Info("shutting down application")
 
+	jobScheduler.Stop()
+	jobScheduler.Wait()
+
 	if err = app.Shutdown(); err != nil {
 		logger.Error("fiber shutdown", "error", err.Error())
 	}

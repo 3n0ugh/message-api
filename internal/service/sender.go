@@ -130,7 +130,6 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-ins-auth-key", "INS.me1x9uMcyYGlhKKQVPoc.bO3j9aZwRTOcA2Ywo")
 
 	webhookStart := time.Now()
 	resp, err := s.httpClient.Do(req)
@@ -185,10 +184,21 @@ func (s *SenderService) GetSentMessages(ctx context.Context, limit int, cursor *
 }
 
 func (s *SenderService) RecoverStuckMessages(ctx context.Context) error {
-	if err := s.repo.ResetStuckProcessingMessages(ctx); err != nil {
+	count, err := s.repo.ResetStuckProcessingMessages(ctx)
+	if err != nil {
 		return errors.Wrap(err, "resetting stuck processing messages")
 	}
-	metrics.StuckMessagesRecovered.Inc()
-	logger.Info("Recovered stuck processing messages")
+	if count > 0 {
+		metrics.StuckMessagesRecovered.Add(float64(count))
+		logger.Info("Recovered stuck processing messages", "count", count)
+	}
 	return nil
+}
+
+func (s *SenderService) GetUnsentCount(ctx context.Context) (int64, error) {
+	count, err := s.repo.CountUnsentMessages(ctx)
+	if err != nil {
+		return 0, errors.Wrap(err, "counting unsent messages")
+	}
+	return count, nil
 }
