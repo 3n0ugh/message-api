@@ -12,6 +12,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countUnsentMessages = `-- name: CountUnsentMessages :one
+SELECT COUNT(*)::bigint as count
+FROM messages
+WHERE status = 'UNSENT'
+`
+
+func (q *Queries) CountUnsentMessages(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnsentMessages)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getSentMessagesWithCursor = `-- name: GetSentMessagesWithCursor :many
 SELECT id, content, recipient, status, created_at, external_id, sent_at
 FROM messages
@@ -133,16 +146,22 @@ func (q *Queries) MarkAsSent(ctx context.Context, arg MarkAsSentParams) error {
 	return err
 }
 
-const resetStuckProcessingMessages = `-- name: ResetStuckProcessingMessages :exec
-UPDATE messages
-SET status = 'UNSENT', locked_at = NULL
-WHERE status = 'PROCESSING'
-  AND locked_at < NOW() - INTERVAL '5 minutes'
+const resetStuckProcessingMessages = `-- name: ResetStuckProcessingMessages :one
+WITH updated AS (
+    UPDATE messages
+    SET status = 'UNSENT', locked_at = NULL
+    WHERE status = 'PROCESSING'
+      AND locked_at < NOW() - INTERVAL '5 minutes'
+    RETURNING id
+)
+SELECT COUNT(*)::bigint as affected_rows FROM updated
 `
 
-func (q *Queries) ResetStuckProcessingMessages(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, resetStuckProcessingMessages)
-	return err
+func (q *Queries) ResetStuckProcessingMessages(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, resetStuckProcessingMessages)
+	var affected_rows int64
+	err := row.Scan(&affected_rows)
+	return affected_rows, err
 }
 
 const updateStatus = `-- name: UpdateStatus :exec

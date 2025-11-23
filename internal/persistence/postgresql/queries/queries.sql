@@ -30,8 +30,17 @@ WHERE status = 'SENT'
 ORDER BY sent_at DESC
 LIMIT sqlc.arg('limit');
 
--- name: ResetStuckProcessingMessages :exec
-UPDATE messages
-SET status = 'UNSENT', locked_at = NULL
-WHERE status = 'PROCESSING'
-  AND locked_at < NOW() - INTERVAL '5 minutes';
+-- name: ResetStuckProcessingMessages :one
+WITH updated AS (
+    UPDATE messages
+    SET status = 'UNSENT', locked_at = NULL
+    WHERE status = 'PROCESSING'
+      AND locked_at < NOW() - INTERVAL '5 minutes'
+    RETURNING id
+)
+SELECT COUNT(*)::bigint as affected_rows FROM updated;
+
+-- name: CountUnsentMessages :one
+SELECT COUNT(*)::bigint as count
+FROM messages
+WHERE status = 'UNSENT';

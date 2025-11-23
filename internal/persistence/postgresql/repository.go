@@ -61,9 +61,9 @@ func (r *Repository) MarkAsSent(ctx context.Context, id uuid.UUID, externalID st
 }
 
 func (r *Repository) GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]domain.Message, error) {
-	var cursorValue interface{}
+	var cursorValue pgtype.Timestamp
 	if cursor != nil {
-		cursorValue = *cursor
+		cursorValue = pgtype.Timestamp{Time: *cursor, Valid: true}
 	}
 
 	arg := sqlc.GetSentMessagesWithCursorParams{
@@ -82,12 +82,20 @@ func (r *Repository) GetSentMessages(ctx context.Context, limit int, cursor *tim
 	return msgs, nil
 }
 
-func (r *Repository) ResetStuckProcessingMessages(ctx context.Context) error {
-	err := r.q.ResetStuckProcessingMessages(ctx)
+func (r *Repository) ResetStuckProcessingMessages(ctx context.Context) (int64, error) {
+	count, err := r.q.ResetStuckProcessingMessages(ctx)
 	if err != nil {
-		return errors.Wrap(err, "Repository.ResetStuckProcessingMessages")
+		return 0, errors.Wrap(err, "Repository.ResetStuckProcessingMessages")
 	}
-	return nil
+	return count, nil
+}
+
+func (r *Repository) CountUnsentMessages(ctx context.Context) (int64, error) {
+	count, err := r.q.CountUnsentMessages(ctx)
+	if err != nil {
+		return 0, errors.Wrap(err, "Repository.CountUnsentMessages")
+	}
+	return count, nil
 }
 
 func (r *Repository) mapRowToMessage(row sqlc.GetUnsentMessagesRow) domain.Message {

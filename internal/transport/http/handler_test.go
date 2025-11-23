@@ -40,8 +40,12 @@ func (m *mockMessageRepo) GetSentMessages(ctx context.Context, limit int, cursor
 	return m.sentMessages, nil
 }
 
-func (m *mockMessageRepo) ResetStuckProcessingMessages(ctx context.Context) error {
-	return nil
+func (m *mockMessageRepo) ResetStuckProcessingMessages(ctx context.Context) (int64, error) {
+	return 0, nil
+}
+
+func (m *mockMessageRepo) CountUnsentMessages(ctx context.Context) (int64, error) {
+	return 0, nil
 }
 
 type mockCacheRepo struct{}
