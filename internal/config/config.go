@@ -4,12 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
+
+	"github.com/pkg/errors"
 )
 
 type Config struct {
 	Postgresql Postgresql `json:"postgresql"`
 	Redis      Redis      `json:"redis"`
 	Webhook    Webhook    `json:"webhook"`
+	Scheduler  Scheduler  `json:"scheduler"`
 }
 
 type Postgresql struct {
@@ -28,32 +32,67 @@ type Webhook struct {
 	URL string `json:"url"`
 }
 
+type Scheduler struct {
+	BatchSize int `json:"batch_size"`
+	Interval  int `json:"interval_minutes"`
+}
+
 func LoadConfig() (*Config, error) {
 	var config Config
 
-	jsonFile, err := os.ReadFile("./resource/postgresql.json")
+	appConfigFile, err := os.ReadFile("./resource/application.json")
 	if err != nil {
-		return nil, err
+		return nil, errors.Wrap(err, "reading application config file")
 	}
 
-	err = json.Unmarshal(jsonFile, &config.Postgresql)
+	err = json.Unmarshal(appConfigFile, &config)
 	if err != nil {
-		return nil, err
+		return nil, errors.Wrap(err, "unmarshaling application config")
 	}
 
-	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
-		config.Redis.Addr = addr
-	} else {
-		config.Redis.Addr = "localhost:6379"
+	postgresqlConfigFile, err := os.ReadFile("./resource/postgresql.json")
+	if err != nil {
+		return nil, errors.Wrap(err, "reading postgresql config file")
 	}
 
-	if url := os.Getenv("WEBHOOK_URL"); url != "" {
-		config.Webhook.URL = url
-	} else {
-		config.Webhook.URL = "https://webhook.site/c3f13233-1ed4-429e-9649-8133b3b9c9cd"
+	err = json.Unmarshal(postgresqlConfigFile, &config.Postgresql)
+	if err != nil {
+		return nil, errors.Wrap(err, "unmarshaling postgresql config")
+	}
+
+	if err := config.Validate(); err != nil {
+		return nil, errors.Wrap(err, "config validation")
 	}
 
 	return &config, nil
+}
+
+func (c *Config) Validate() error {
+	if c.Postgresql.Host == "" {
+		return errors.New("postgresql host is required")
+	}
+	if c.Postgresql.Port <= 0 || c.Postgresql.Port > 65535 {
+		return errors.New("postgresql port must be between 1 and 65535")
+	}
+	if c.Postgresql.User == "" {
+		return errors.New("postgresql user is required")
+	}
+	if c.Postgresql.Database == "" {
+		return errors.New("postgresql database is required")
+	}
+	if c.Redis.Addr == "" {
+		return errors.New("redis address is required")
+	}
+	if c.Webhook.URL == "" {
+		return errors.New("webhook URL is required")
+	}
+	if c.Scheduler.BatchSize <= 0 {
+		return errors.New("batch size must be greater than 0")
+	}
+	if c.Scheduler.Interval <= 0 {
+		return errors.New("interval must be greater than 0")
+	}
+	return nil
 }
 
 func (c *Config) GetPostgresqlDSN() string {
@@ -67,4 +106,12 @@ func (c *Config) GetRedisAddr() string {
 
 func (c *Config) GetWebhookURL() string {
 	return c.Webhook.URL
+}
+
+func (c *Config) GetBatchSize() int {
+	return c.Scheduler.BatchSize
+}
+
+func (c *Config) GetInterval() time.Duration {
+	return time.Duration(c.Scheduler.Interval) * time.Minute
 }

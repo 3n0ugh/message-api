@@ -1,0 +1,12 @@
+{
+  "redis": {
+    "addr": "localhost:6379"
+  },
+  "webhook": {
+    "url": "https://webhook.site/c3f13233-1ed4-429e-9649-8133b3b9c9cd"
+  },
+  "scheduler": {
+    "batch_size": 2,
+    "interval_minutes": 2
+  }
+}
