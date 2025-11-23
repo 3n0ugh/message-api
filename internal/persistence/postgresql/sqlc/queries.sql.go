@@ -12,6 +12,57 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getSentMessages = `-- name: GetSentMessages :many
+SELECT id, content, recipient, status, created_at, external_id, sent_at
+FROM messages
+WHERE status = 'SENT'
+ORDER BY sent_at DESC
+LIMIT $1 OFFSET $2
+`
+
+type GetSentMessagesParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
+
+type GetSentMessagesRow struct {
+	ID         uuid.UUID        `json:"id"`
+	Content    string           `json:"content"`
+	Recipient  string           `json:"recipient"`
+	Status     string           `json:"status"`
+	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	ExternalID pgtype.Text      `json:"external_id"`
+	SentAt     pgtype.Timestamp `json:"sent_at"`
+}
+
+func (q *Queries) GetSentMessages(ctx context.Context, arg GetSentMessagesParams) ([]GetSentMessagesRow, error) {
+	rows, err := q.db.Query(ctx, getSentMessages, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetSentMessagesRow
+	for rows.Next() {
+		var i GetSentMessagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.Recipient,
+			&i.Status,
+			&i.CreatedAt,
+			&i.ExternalID,
+			&i.SentAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUnsentMessages = `-- name: GetUnsentMessages :many
 UPDATE messages
 SET status = 'PROCESSING', locked_at = NOW()
@@ -61,4 +112,38 @@ func (q *Queries) GetUnsentMessages(ctx context.Context, limit int32) ([]GetUnse
 		return nil, err
 	}
 	return items, nil
+}
+
+const markAsSent = `-- name: MarkAsSent :exec
+UPDATE messages
+SET status = 'SENT',
+    external_id = $2,
+    sent_at = NOW()
+WHERE id = $1
+`
+
+type MarkAsSentParams struct {
+	ID         uuid.UUID   `json:"id"`
+	ExternalID pgtype.Text `json:"external_id"`
+}
+
+func (q *Queries) MarkAsSent(ctx context.Context, arg MarkAsSentParams) error {
+	_, err := q.db.Exec(ctx, markAsSent, arg.ID, arg.ExternalID)
+	return err
+}
+
+const updateStatus = `-- name: UpdateStatus :exec
+UPDATE messages
+SET status = $2
+WHERE id = $1
+`
+
+type UpdateStatusParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) UpdateStatus(ctx context.Context, arg UpdateStatusParams) error {
+	_, err := q.db.Exec(ctx, updateStatus, arg.ID, arg.Status)
+	return err
 }

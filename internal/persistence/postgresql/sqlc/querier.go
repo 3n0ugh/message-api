@@ -9,7 +9,10 @@ import (
 )
 
 type Querier interface {
+	GetSentMessages(ctx context.Context, arg GetSentMessagesParams) ([]GetSentMessagesRow, error)
 	GetUnsentMessages(ctx context.Context, limit int32) ([]GetUnsentMessagesRow, error)
+	MarkAsSent(ctx context.Context, arg MarkAsSentParams) error
+	UpdateStatus(ctx context.Context, arg UpdateStatusParams) error
 }
 
 var _ Querier = (*Queries)(nil)
