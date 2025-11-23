@@ -17,8 +17,8 @@ import (
 )
 
 type mockMessageRepo struct {
-	sentMessages []domain.Message
 	getError     error
+	sentMessages []domain.Message
 }
 
 func (m *mockMessageRepo) GetUnsentMessages(ctx context.Context, limit int32) ([]domain.Message, error) {
@@ -126,11 +126,11 @@ func TestHandler_StopScheduler(t *testing.T) {
 
 func TestHandler_ListSentMessages(t *testing.T) {
 	tests := []struct {
+		repo           *mockMessageRepo
+		validateResult func(*testing.T, *http.Response)
 		name           string
 		queryParams    string
-		repo           *mockMessageRepo
 		expectedStatus int
-		validateResult func(*testing.T, *http.Response)
 	}{
 		{
 			name:        "successful retrieval",

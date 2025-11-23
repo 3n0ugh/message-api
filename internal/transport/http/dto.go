@@ -9,9 +9,9 @@ type ErrorResponse struct {
 }
 
 type ListSentMessagesResponse struct {
+	NextCursor *string           `json:"next_cursor,omitempty"`
 	Messages   []MessageResponse `json:"messages"`
 	Limit      int               `json:"limit"`
-	NextCursor *string           `json:"next_cursor,omitempty"`
 }
 
 type MessageResponse struct {

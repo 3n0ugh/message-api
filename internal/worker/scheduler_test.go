@@ -12,12 +12,12 @@ import (
 )
 
 type mockMessageRepository struct {
-	resetStuckCount int64
 	resetStuckError error
-	countUnsent     int64
 	countError      error
-	getUnsentMsgs   []domain.Message
 	getUnsentError  error
+	getUnsentMsgs   []domain.Message
+	resetStuckCount int64
+	countUnsent     int64
 }
 
 func (m *mockMessageRepository) GetUnsentMessages(ctx context.Context, limit int32) ([]domain.Message, error) {
@@ -80,10 +80,10 @@ func TestNewScheduler(t *testing.T) {
 
 func TestScheduler_Start(t *testing.T) {
 	tests := []struct {
-		name           string
-		interval       time.Duration
 		repo           *mockMessageRepository
 		validateResult func(*testing.T, *Scheduler)
+		name           string
+		interval       time.Duration
 	}{
 		{
 			name:     "scheduler starts successfully",

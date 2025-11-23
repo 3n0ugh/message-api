@@ -24,8 +24,8 @@ func NewRepository(addr string) *Repository {
 }
 
 type CachedData struct {
-	ExternalID string    `json:"external_id"`
 	SentAt     time.Time `json:"sent_at"`
+	ExternalID string    `json:"external_id"`
 }
 
 func (r *Repository) Close() error {
