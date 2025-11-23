@@ -3,15 +3,17 @@ package domain
 import (
 	"github.com/google/uuid"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type MessageStatus string
 
 const (
-	Unsent     MessageStatus = "UNSENT"
-	Processing MessageStatus = "PROCESSING"
-	Sent       MessageStatus = "SENT"
-	Failed     MessageStatus = "FAILED"
+	StatusUnsent     MessageStatus = "UNSENT"
+	StatusProcessing MessageStatus = "PROCESSING"
+	StatusSent       MessageStatus = "SENT"
+	StatusFailed     MessageStatus = "FAILED"
 )
 
 type Message struct {
