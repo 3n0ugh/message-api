@@ -18,6 +18,8 @@ package main
 
 import (
 	"context"
+	"github.com/3n0ugh/message-api/internal/tools/config"
+	"github.com/3n0ugh/message-api/internal/tools/logger"
 	"os"
 	"os/signal"
 	"syscall"
@@ -25,8 +27,6 @@ import (
 	"log/slog"
 
 	"github.com/3n0ugh/message-api/docs"
-	"github.com/3n0ugh/message-api/internal/config"
-	"github.com/3n0ugh/message-api/internal/logger"
 	"github.com/3n0ugh/message-api/internal/persistence/postgresql"
 	"github.com/3n0ugh/message-api/internal/persistence/redis"
 	"github.com/3n0ugh/message-api/internal/service"

@@ -1,7 +1,7 @@
 package http
 
 import (
-	"github.com/3n0ugh/message-api/internal/logger"
+	"github.com/3n0ugh/message-api/internal/tools/logger"
 	"strconv"
 	"time"
 

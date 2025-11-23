@@ -3,10 +3,10 @@ package domain
 import (
 	"context"
 	"fmt"
-	"github.com/pkg/errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pkg/errors"
 )
 
 const (
@@ -14,8 +14,7 @@ const (
 )
 
 var (
-	ErrorMaxMessageContentLength = errors.New(fmt.Sprintf("message content exceeds maximum length of %d characters", MaxMessageContentLength))
-	ErrorRequiredRecipient       = errors.New("recipient is required")
+	ErrorRequiredRecipient = errors.New("recipient is required")
 )
 
 type MessageStatus string
@@ -39,7 +38,7 @@ type Message struct {
 
 func (m *Message) Validate() error {
 	if len(m.Content) > MaxMessageContentLength {
-		return ErrorMaxMessageContentLength
+		return errors.New(fmt.Sprintf("message content exceeds maximum length of %d characters", MaxMessageContentLength))
 	}
 
 	if m.Recipient == "" {

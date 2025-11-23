@@ -2,11 +2,11 @@ package http
 
 import (
 	"errors"
+	"github.com/3n0ugh/message-api/internal/tools/logger"
+	"github.com/3n0ugh/message-api/internal/tools/metrics"
 	"strconv"
 	"time"
 
-	"github.com/3n0ugh/message-api/internal/logger"
-	"github.com/3n0ugh/message-api/internal/metrics"
 	"github.com/gofiber/fiber/v2"
 )
 

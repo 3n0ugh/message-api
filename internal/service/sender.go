@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/3n0ugh/message-api/internal/tools/logger"
+	"github.com/3n0ugh/message-api/internal/tools/metrics"
+
 	"github.com/3n0ugh/message-api/internal/domain"
-	"github.com/3n0ugh/message-api/internal/logger"
-	"github.com/3n0ugh/message-api/internal/metrics"
 	"github.com/pkg/errors"
 )
 
@@ -39,11 +39,6 @@ func NewSenderService(repo domain.MessageRepository, cache domain.MessageCacheRe
 }
 
 func (s *SenderService) ProcessBatch(ctx context.Context) error {
-	start := time.Now()
-	defer func() {
-		metrics.BatchProcessingDuration.Observe(time.Since(start).Seconds())
-	}()
-
 	messages, err := s.repo.GetUnsentMessages(ctx, s.batchSize)
 	if err != nil {
 		return errors.Wrap(err, "getting unsent messages")
@@ -53,6 +48,11 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 		return nil
 	}
 
+	start := time.Now()
+	defer func() {
+		metrics.BatchProcessingDuration.Observe(time.Since(start).Seconds())
+	}()
+
 	logger.Info("Processing batch of messages", "count", len(messages))
 
 	for _, msg := range messages {
@@ -60,6 +60,9 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 			logger.Error("Message validation failed", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
+			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
+				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
+			}
 			continue
 		}
 
@@ -133,7 +136,7 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	metrics.WebhookRequestTotal.WithLabelValues(statusCode).Inc()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return errors.New(fmt.Sprintf("webhook returned unsuccessful response: %d", resp.StatusCode))
+		return errors.New("webhook returned unsuccessful response: " + strconv.Itoa(resp.StatusCode))
 	}
 
 	var res WebhookResponse

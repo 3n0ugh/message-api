@@ -3,13 +3,13 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/3n0ugh/message-api/internal/tools/logger"
 	"net/http"
 	"os"
 	"time"
 
 	"log/slog"
 
-	"github.com/3n0ugh/message-api/internal/logger"
 	"github.com/google/uuid"
 )
 
