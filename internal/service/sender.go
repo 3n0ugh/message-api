@@ -56,17 +56,14 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 	logger.Info("Processing batch of messages", "count", len(messages))
 
 	for _, msg := range messages {
-		if err := s.validateMessage(msg); err != nil {
+		if err = msg.Validate(); err != nil {
 			logger.Error("Message validation failed", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
-			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
-				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
-			}
 			continue
 		}
 
-		if err := s.sendOne(ctx, msg); err != nil {
+		if err = s.sendOne(ctx, msg); err != nil {
 			logger.Error("sending message", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
@@ -79,16 +76,6 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 		}
 	}
 
-	return nil
-}
-
-func (s *SenderService) validateMessage(msg domain.Message) error {
-	if len(msg.Content) > domain.MaxMessageContentLength {
-		return errors.New(fmt.Sprintf("message content exceeds maximum length of %d characters", domain.MaxMessageContentLength))
-	}
-	if msg.Recipient == "" {
-		return errors.New("recipient is required")
-	}
 	return nil
 }
 

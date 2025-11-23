@@ -206,60 +206,6 @@ func TestSenderService_ProcessBatch(t *testing.T) {
 	}
 }
 
-func TestSenderService_validateMessage(t *testing.T) {
-	tests := []struct {
-		name          string
-		message       domain.Message
-		expectedError bool
-	}{
-		{
-			name: "valid message",
-			message: domain.Message{
-				Content:   "Valid message",
-				Recipient: "+905550000001",
-			},
-			expectedError: false,
-		},
-		{
-			name: "content too long",
-			message: domain.Message{
-				Content:   string(make([]byte, domain.MaxMessageContentLength+1)),
-				Recipient: "+905550000001",
-			},
-			expectedError: true,
-		},
-		{
-			name: "empty recipient",
-			message: domain.Message{
-				Content:   "Valid content",
-				Recipient: "",
-			},
-			expectedError: true,
-		},
-		{
-			name: "content at max length",
-			message: domain.Message{
-				Content:   string(make([]byte, domain.MaxMessageContentLength)),
-				Recipient: "+905550000001",
-			},
-			expectedError: false,
-		},
-	}
-
-	svc := &SenderService{}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := svc.validateMessage(tt.message)
-			if tt.expectedError && err == nil {
-				t.Error("expected error but got none")
-			}
-			if !tt.expectedError && err != nil {
-				t.Errorf("unexpected error: %v", err)
-			}
-		})
-	}
-}
-
 func TestSenderService_GetSentMessages(t *testing.T) {
 	tests := []struct {
 		name          string

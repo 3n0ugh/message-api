@@ -2,6 +2,8 @@ package domain
 
 import (
 	"context"
+	"fmt"
+	"github.com/pkg/errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,6 +11,11 @@ import (
 
 const (
 	MaxMessageContentLength = 160
+)
+
+var (
+	ErrorMaxMessageContentLength = errors.New(fmt.Sprintf("message content exceeds maximum length of %d characters", MaxMessageContentLength))
+	ErrorRequiredRecipient       = errors.New("recipient is required")
 )
 
 type MessageStatus string
@@ -28,6 +35,18 @@ type Message struct {
 	ExternalID *string       `json:"external_id,omitempty"`
 	SentAt     *time.Time    `json:"sent_at,omitempty"`
 	CreatedAt  time.Time     `json:"created_at"`
+}
+
+func (m *Message) Validate() error {
+	if len(m.Content) > MaxMessageContentLength {
+		return ErrorMaxMessageContentLength
+	}
+
+	if m.Recipient == "" {
+		return ErrorRequiredRecipient
+	}
+
+	return nil
 }
 
 type MessageRepository interface {
