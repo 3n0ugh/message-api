@@ -36,5 +36,36 @@ func main() {
 
 	postgresqlRepo := postgresql.NewRepository(dbPool)
 
-	_ = postgresqlRepo
+	svc := service.NewSenderService(postgresqlRepo, redisRepo, c.GetWebhookURL())
+
+	jobScheduler := worker.NewScheduler(svc)
+	jobScheduler.Start(2 * time.Minute)
+	defer jobScheduler.Stop()
+
+	app := fiber.New()
+	app.Use(http.NewLoggerMiddleware())
+
+	httpHandler := http.NewHandler(jobScheduler, svc)
+	httpHandler.RegisterRoutes(app)
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		if err = app.Listen(":8080"); err != nil {
+			logger.Error("fiber listen", "error", err.Error())
+			quit <- os.Interrupt
+		}
+	}()
+
+	logger.Info("application started", "port", 8080)
+
+	<-quit
+	logger.Info("shutting down application")
+
+	if err = app.Shutdown(); err != nil {
+		logger.Error("fiber shutdown", "error", err.Error())
+	}
+
+	logger.Info("application stopped")
 }
