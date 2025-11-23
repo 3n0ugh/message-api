@@ -73,57 +73,7 @@ This will start:
 make migrate-up
 ```
 
-4. Generate SQLC code:
-
-```bash
-make sqlc
-```
-
-5. Run the application:
-
-```bash
-go run cmd/api/main.go
-```
-
-### Manual Installation
-
-1. **Install Dependencies**:
-
-```bash
-go mod download
-```
-
-2. **Setup PostgreSQL**:
-
-   - Create a database named `message`
-   - Create a user `message_app_user` with password `message_app_pass`
-   - Copy `resource/postgresql.json.example` to `resource/postgresql.json`
-   - Update `resource/postgresql.json` with your database credentials
-
-3. **Setup Redis**:
-
-   - Start Redis server on `localhost:6379`
-   - Or update `resource/application.json` with your Redis address
-
-4. **Run Migrations**:
-
-```bash
-make migrate-up
-```
-
-5. **Generate SQLC Code**:
-
-```bash
-make sqlc
-```
-
-6. **Generate Swagger Documentation**:
-
-```bash
-make swagger
-```
-
-7. **Run the Application**:
+4. Run the application:
 
 ```bash
 go run cmd/api/main.go
