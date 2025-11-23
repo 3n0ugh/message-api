@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/3n0ugh/message-api/internal/logger"
+	"github.com/3n0ugh/message-api/internal/metrics"
 	"github.com/3n0ugh/message-api/internal/service"
 )
 
@@ -34,6 +35,7 @@ func (s *Scheduler) Start(interval time.Duration) {
 	}
 
 	s.running = true
+	metrics.SchedulerRunning.Set(1)
 	s.quit = make(chan struct{})
 	s.ticker = time.NewTicker(interval)
 
@@ -65,6 +67,7 @@ func (s *Scheduler) Stop() {
 	s.ticker.Stop()
 	close(s.quit)
 	s.running = false
+	metrics.SchedulerRunning.Set(0)
 }
 
 func (s *Scheduler) process() {

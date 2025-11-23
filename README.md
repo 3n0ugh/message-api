@@ -29,6 +29,7 @@ This project follows **Clean Architecture** principles with the following layers
 - **SQL Generation**: sqlc
 - **Caching**: Redis (go-redis/v9)
 - **Documentation**: Swagger/OpenAPI
+- **Monitoring**: Prometheus metrics + Grafana dashboards
 
 ## Prerequisites
 
@@ -58,6 +59,8 @@ This will start:
 
 - PostgreSQL on port 5432
 - Redis on port 6379
+- Prometheus on port 9090
+- Grafana on port 3000
 - The application on port 8080
 
 3. Run database migrations:
@@ -260,6 +263,39 @@ Once the application is running, access Swagger UI at:
 http://localhost:8080/swagger/index.html
 ```
 
+## Monitoring
+
+The application exposes Prometheus metrics and includes Grafana dashboards for visual monitoring.
+
+### Access Dashboards
+
+- **Grafana**: http://localhost:3000
+
+  - Username: `admin`
+  - Password: `admin`
+  - Dashboard: "Message API Dashboard" (auto-loaded)
+
+- **Prometheus**: http://localhost:9090
+
+  - Query metrics directly
+  - View targets status
+
+- **Metrics Endpoint**: http://localhost:8080/metrics
+  - Raw Prometheus metrics
+
+### Metrics Exposed
+
+- Message processing (sent/failed rates, totals)
+- Batch processing duration
+- Webhook request duration and status
+- HTTP request duration and rates
+- Redis operation duration and rates
+- Cache hit/miss rates
+- Scheduler status
+- Stuck messages recovered
+
+See [`MONITORING.md`](./MONITORING.md) for detailed monitoring setup and configuration.
+
 ## Database Schema
 
 ### Messages Table
@@ -391,7 +427,9 @@ make swagger
 ✅ **Swagger Documentation**: Complete API documentation  
 ✅ **No Cron Packages**: Implemented with Go's `time.Ticker`  
 ✅ **Clean Architecture**: Proper layer separation  
-✅ **Graceful Shutdown**: Proper resource cleanup
+✅ **Graceful Shutdown**: Proper resource cleanup  
+✅ **Prometheus Metrics**: Comprehensive metrics exposed at `/metrics`  
+✅ **Grafana Dashboards**: Visual monitoring with pre-configured dashboards
 
 ## Evaluation Criteria
 

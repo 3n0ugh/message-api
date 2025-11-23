@@ -32,9 +32,11 @@ import (
 	"github.com/3n0ugh/message-api/internal/service"
 	"github.com/3n0ugh/message-api/internal/transport/http"
 	"github.com/3n0ugh/message-api/internal/worker"
+	"github.com/gofiber/adaptor/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/swagger"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func main() {
@@ -80,6 +82,7 @@ func main() {
 	docs.SwaggerInfo.Schemes = []string{"http"}
 
 	app.Get("/swagger/*", swagger.HandlerDefault)
+	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 
 	httpHandler := http.NewHandler(jobScheduler, svc)
 	httpHandler.RegisterRoutes(app)

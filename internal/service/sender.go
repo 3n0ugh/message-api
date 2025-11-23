@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/3n0ugh/message-api/internal/domain"
 	"github.com/3n0ugh/message-api/internal/logger"
+	"github.com/3n0ugh/message-api/internal/metrics"
 	"github.com/pkg/errors"
 )
 
@@ -37,6 +39,11 @@ func NewSenderService(repo domain.MessageRepository, cache domain.MessageCacheRe
 }
 
 func (s *SenderService) ProcessBatch(ctx context.Context) error {
+	start := time.Now()
+	defer func() {
+		metrics.BatchProcessingDuration.Observe(time.Since(start).Seconds())
+	}()
+
 	messages, err := s.repo.GetUnsentMessages(ctx, s.batchSize)
 	if err != nil {
 		return errors.Wrap(err, "getting unsent messages")
@@ -51,6 +58,8 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 	for _, msg := range messages {
 		if err := s.validateMessage(msg); err != nil {
 			logger.Error("Message validation failed", "id", msg.ID, "error", err)
+			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
+			metrics.MessagesFailedTotal.Inc()
 			if updateErr := s.repo.UpdateStatus(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
 				logger.Error("Failed to update message status", "id", msg.ID, "error", updateErr)
 			}
@@ -59,9 +68,14 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 
 		if err := s.sendOne(ctx, msg); err != nil {
 			logger.Error("Failed to send message", "id", msg.ID, "error", err)
+			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
+			metrics.MessagesFailedTotal.Inc()
 			if updateErr := s.repo.UpdateStatus(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
 				logger.Error("Failed to update message status", "id", msg.ID, "error", updateErr)
 			}
+		} else {
+			metrics.MessagesProcessedTotal.WithLabelValues("sent").Inc()
+			metrics.MessagesSentTotal.Inc()
 		}
 	}
 
@@ -79,12 +93,18 @@ func (s *SenderService) validateMessage(msg domain.Message) error {
 }
 
 func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
+	cacheStart := time.Now()
 	cachedExternalID, err := s.cache.GetSentMessage(ctx, msg.ID)
+	metrics.RedisOperationDuration.WithLabelValues("get").Observe(time.Since(cacheStart).Seconds())
 	if err != nil {
 		logger.Error("checking cache", "id", msg.ID, "error", err)
+		metrics.RedisOperationTotal.WithLabelValues("get", "error").Inc()
+	} else {
+		metrics.RedisOperationTotal.WithLabelValues("get", "success").Inc()
 	}
 
 	if cachedExternalID != "" {
+		metrics.CacheHitTotal.Inc()
 		logger.Info("Message already sent (found in cache), updating DB", "id", msg.ID, "external_id", cachedExternalID)
 		if updateErr := s.repo.MarkAsSent(ctx, msg.ID, cachedExternalID); updateErr != nil {
 			logger.Error("updating DB after cache hit", "id", msg.ID, "error", updateErr)
@@ -92,6 +112,8 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 		}
 		return nil
 	}
+
+	metrics.CacheMissTotal.Inc()
 
 	payload := map[string]string{
 		"to":      msg.Recipient,
@@ -110,11 +132,19 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-ins-auth-key", "INS.me1x9uMcyYGlhKKQVPoc.bO3j9aZwRTOcA2Ywo")
 
+	webhookStart := time.Now()
 	resp, err := s.httpClient.Do(req)
+	webhookDuration := time.Since(webhookStart).Seconds()
 	if err != nil {
+		metrics.WebhookRequestDuration.WithLabelValues("error").Observe(webhookDuration)
+		metrics.WebhookRequestTotal.WithLabelValues("error").Inc()
 		return errors.Wrap(err, "sending request")
 	}
 	defer resp.Body.Close()
+
+	statusCode := strconv.Itoa(resp.StatusCode)
+	metrics.WebhookRequestDuration.WithLabelValues(statusCode).Observe(webhookDuration)
+	metrics.WebhookRequestTotal.WithLabelValues(statusCode).Inc()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return errors.New(fmt.Sprintf("webhook returned unsuccessful response: %d", resp.StatusCode))
@@ -125,10 +155,15 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 		return errors.Wrap(err, "decoding response")
 	}
 
+	cacheSaveStart := time.Now()
 	if err = s.cache.SaveSentMessage(ctx, msg.ID, res.MessageID); err != nil {
 		logger.Error("caching message", "id", msg.ID, "error", err)
+		metrics.RedisOperationDuration.WithLabelValues("set").Observe(time.Since(cacheSaveStart).Seconds())
+		metrics.RedisOperationTotal.WithLabelValues("set", "error").Inc()
 	} else {
 		logger.Info("Message cached in Redis", "id", msg.ID)
+		metrics.RedisOperationDuration.WithLabelValues("set").Observe(time.Since(cacheSaveStart).Seconds())
+		metrics.RedisOperationTotal.WithLabelValues("set", "success").Inc()
 	}
 
 	if err = s.repo.MarkAsSent(ctx, msg.ID, res.MessageID); err != nil {
@@ -153,6 +188,7 @@ func (s *SenderService) RecoverStuckMessages(ctx context.Context) error {
 	if err := s.repo.ResetStuckProcessingMessages(ctx); err != nil {
 		return errors.Wrap(err, "resetting stuck processing messages")
 	}
+	metrics.StuckMessagesRecovered.Inc()
 	logger.Info("Recovered stuck processing messages")
 	return nil
 }
