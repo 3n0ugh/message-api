@@ -9,11 +9,3 @@ CREATE TABLE IF NOT EXISTS messages (
     sent_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX idx_status_created ON messages (status, created_at);
-
-INSERT INTO messages (content, recipient)
-SELECT 
-    'message_' || gs, 
-    '+905550' || LPAD(gs::text, 7, '0')
-FROM generate_series(1, 1000000) AS gs;
