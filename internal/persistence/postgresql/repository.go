@@ -2,6 +2,7 @@ package postgresql
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -59,58 +60,67 @@ func (r *Repository) MarkAsSent(ctx context.Context, id uuid.UUID, externalID st
 	return nil
 }
 
-func (r *Repository) GetSentMessages(ctx context.Context, limit int, offset int) ([]domain.Message, error) {
-	arg := sqlc.GetSentMessagesParams{
-		Limit:  int32(limit),
-		Offset: int32(offset),
+func (r *Repository) GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]domain.Message, error) {
+	var cursorValue interface{}
+	if cursor != nil {
+		cursorValue = *cursor
 	}
-	rows, err := r.q.GetSentMessages(ctx, arg)
+
+	arg := sqlc.GetSentMessagesWithCursorParams{
+		Limit:  int32(limit),
+		Cursor: cursorValue,
+	}
+	rows, err := r.q.GetSentMessagesWithCursor(ctx, arg)
 	if err != nil {
 		return nil, errors.Wrap(err, "Repository.GetSentMessages")
 	}
 
 	msgs := make([]domain.Message, len(rows))
 	for i, row := range rows {
-		msgs[i] = r.mapSentRowToMessage(row)
+		msgs[i] = r.mapSentRowToMessageWithCursor(row)
 	}
 	return msgs, nil
 }
 
-func (r *Repository) mapRowToMessage(row sqlc.GetUnsentMessagesRow) domain.Message {
-	msg := domain.Message{
-		ID:        row.ID,
-		Content:   row.Content,
-		Recipient: row.Recipient,
-		Status:    domain.MessageStatus(row.Status),
-		CreatedAt: row.CreatedAt.Time,
+func (r *Repository) ResetStuckProcessingMessages(ctx context.Context) error {
+	err := r.q.ResetStuckProcessingMessages(ctx)
+	if err != nil {
+		return errors.Wrap(err, "Repository.ResetStuckProcessingMessages")
 	}
-
-	if row.ExternalID.Valid {
-		msg.ExternalID = &row.ExternalID.String
-	}
-
-	if row.SentAt.Valid {
-		msg.SentAt = &row.SentAt.Time
-	}
-
-	return msg
+	return nil
 }
 
-func (r *Repository) mapSentRowToMessage(row sqlc.GetSentMessagesRow) domain.Message {
+func (r *Repository) mapRowToMessage(row sqlc.GetUnsentMessagesRow) domain.Message {
+	return r.mapToDomainMessage(row.ID, row.Content, row.Recipient, row.Status, row.CreatedAt, row.ExternalID, row.SentAt)
+}
+
+func (r *Repository) mapSentRowToMessageWithCursor(row sqlc.GetSentMessagesWithCursorRow) domain.Message {
+	return r.mapToDomainMessage(row.ID, row.Content, row.Recipient, row.Status, row.CreatedAt, row.ExternalID, row.SentAt)
+}
+
+func (r *Repository) mapToDomainMessage(
+	id uuid.UUID,
+	content string,
+	recipient string,
+	status string,
+	createdAt pgtype.Timestamp,
+	externalID pgtype.Text,
+	sentAt pgtype.Timestamp,
+) domain.Message {
 	msg := domain.Message{
-		ID:        row.ID,
-		Content:   row.Content,
-		Recipient: row.Recipient,
-		Status:    domain.MessageStatus(row.Status),
-		CreatedAt: row.CreatedAt.Time,
+		ID:        id,
+		Content:   content,
+		Recipient: recipient,
+		Status:    domain.MessageStatus(status),
+		CreatedAt: createdAt.Time,
 	}
 
-	if row.ExternalID.Valid {
-		msg.ExternalID = &row.ExternalID.String
+	if externalID.Valid {
+		msg.ExternalID = &externalID.String
 	}
 
-	if row.SentAt.Valid {
-		msg.SentAt = &row.SentAt.Time
+	if sentAt.Valid {
+		msg.SentAt = &sentAt.Time
 	}
 
 	return msg

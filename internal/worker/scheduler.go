@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/3n0ugh/message-api/internal/logger"
 	"github.com/3n0ugh/message-api/internal/service"
 )
 
@@ -69,6 +70,10 @@ func (s *Scheduler) Stop() {
 func (s *Scheduler) process() {
 	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
 	defer cancel()
+
+	if err := s.service.RecoverStuckMessages(ctx); err != nil {
+		logger.Error("recovering stuck messages", "error", err)
+	}
 
 	s.service.ProcessBatch(ctx)
 }

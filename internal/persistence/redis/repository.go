@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pkg/errors"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -40,13 +41,32 @@ func (r *Repository) SaveSentMessage(ctx context.Context, id uuid.UUID, external
 
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		return fmt.Errorf("failed to marshal cache data: %w", err)
+		return errors.Wrap(err, "marshaling cache data")
 	}
 
 	err = r.client.Set(ctx, key, jsonData, 24*time.Hour).Err()
 	if err != nil {
-		return fmt.Errorf("redis set error: %w", err)
+		return errors.Wrap(err, "redis set")
 	}
 
 	return nil
+}
+
+func (r *Repository) GetSentMessage(ctx context.Context, id uuid.UUID) (string, error) {
+	key := fmt.Sprintf("message:sent:%s", id.String())
+
+	val, err := r.client.Get(ctx, key).Result()
+	if err == redis.Nil {
+		return "", nil
+	}
+	if err != nil {
+		return "", errors.Wrap(err, "redis get")
+	}
+
+	var data CachedData
+	if err := json.Unmarshal([]byte(val), &data); err != nil {
+		return "", errors.Wrap(err, "unmarshaling cache data")
+	}
+
+	return data.ExternalID, nil
 }

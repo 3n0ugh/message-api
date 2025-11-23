@@ -34,9 +34,11 @@ type MessageRepository interface {
 	GetUnsentMessages(ctx context.Context, limit int) ([]Message, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status MessageStatus) error
 	MarkAsSent(ctx context.Context, id uuid.UUID, externalID string) error
-	GetSentMessages(ctx context.Context, limit int, offset int) ([]Message, error)
+	GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]Message, error)
+	ResetStuckProcessingMessages(ctx context.Context) error
 }
 
 type MessageCacheRepository interface {
 	SaveSentMessage(ctx context.Context, id uuid.UUID, externalID string) error
+	GetSentMessage(ctx context.Context, id uuid.UUID) (string, error)
 }

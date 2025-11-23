@@ -22,9 +22,16 @@ SET status = 'SENT',
     sent_at = NOW()
 WHERE id = $1;
 
--- name: GetSentMessages :many
+-- name: GetSentMessagesWithCursor :many
 SELECT id, content, recipient, status, created_at, external_id, sent_at
 FROM messages
 WHERE status = 'SENT'
+  AND (sqlc.narg('cursor') IS NULL OR sent_at < sqlc.narg('cursor'))
 ORDER BY sent_at DESC
-LIMIT $1 OFFSET $2;
+LIMIT sqlc.arg('limit');
+
+-- name: ResetStuckProcessingMessages :exec
+UPDATE messages
+SET status = 'UNSENT', locked_at = NULL
+WHERE status = 'PROCESSING'
+  AND locked_at < NOW() - INTERVAL '5 minutes';

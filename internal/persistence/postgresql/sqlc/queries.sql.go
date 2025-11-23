@@ -12,20 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getSentMessages = `-- name: GetSentMessages :many
+const getSentMessagesWithCursor = `-- name: GetSentMessagesWithCursor :many
 SELECT id, content, recipient, status, created_at, external_id, sent_at
 FROM messages
 WHERE status = 'SENT'
+  AND ($1 IS NULL OR sent_at < $1)
 ORDER BY sent_at DESC
-LIMIT $1 OFFSET $2
+LIMIT $2
 `
 
-type GetSentMessagesParams struct {
-	Limit  int32 `json:"limit"`
-	Offset int32 `json:"offset"`
+type GetSentMessagesWithCursorParams struct {
+	Cursor interface{} `json:"cursor"`
+	Limit  int32       `json:"limit"`
 }
 
-type GetSentMessagesRow struct {
+type GetSentMessagesWithCursorRow struct {
 	ID         uuid.UUID        `json:"id"`
 	Content    string           `json:"content"`
 	Recipient  string           `json:"recipient"`
@@ -35,15 +36,15 @@ type GetSentMessagesRow struct {
 	SentAt     pgtype.Timestamp `json:"sent_at"`
 }
 
-func (q *Queries) GetSentMessages(ctx context.Context, arg GetSentMessagesParams) ([]GetSentMessagesRow, error) {
-	rows, err := q.db.Query(ctx, getSentMessages, arg.Limit, arg.Offset)
+func (q *Queries) GetSentMessagesWithCursor(ctx context.Context, arg GetSentMessagesWithCursorParams) ([]GetSentMessagesWithCursorRow, error) {
+	rows, err := q.db.Query(ctx, getSentMessagesWithCursor, arg.Cursor, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetSentMessagesRow
+	var items []GetSentMessagesWithCursorRow
 	for rows.Next() {
-		var i GetSentMessagesRow
+		var i GetSentMessagesWithCursorRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Content,
@@ -129,6 +130,18 @@ type MarkAsSentParams struct {
 
 func (q *Queries) MarkAsSent(ctx context.Context, arg MarkAsSentParams) error {
 	_, err := q.db.Exec(ctx, markAsSent, arg.ID, arg.ExternalID)
+	return err
+}
+
+const resetStuckProcessingMessages = `-- name: ResetStuckProcessingMessages :exec
+UPDATE messages
+SET status = 'UNSENT', locked_at = NULL
+WHERE status = 'PROCESSING'
+  AND locked_at < NOW() - INTERVAL '5 minutes'
+`
+
+func (q *Queries) ResetStuckProcessingMessages(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, resetStuckProcessingMessages)
 	return err
 }
 
