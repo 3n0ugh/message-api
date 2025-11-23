@@ -36,6 +36,11 @@ func (m *mockMessageRepository) UpdateStatus(ctx context.Context, id uuid.UUID, 
 	return m.updateStatusError
 }
 
+func (m *mockMessageRepository) UpdateStatusWithRetry(ctx context.Context, id uuid.UUID, status domain.MessageStatus) error {
+	m.updateStatusCalled = true
+	return m.updateStatusError
+}
+
 func (m *mockMessageRepository) MarkAsSent(ctx context.Context, id uuid.UUID, externalID string) error {
 	m.markAsSentCalled = true
 	return m.markAsSentError

@@ -60,18 +60,18 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 			logger.Error("Message validation failed", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
-			if updateErr := s.repo.UpdateStatus(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
-				logger.Error("Failed to update message status", "id", msg.ID, "error", updateErr)
+			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
+				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
 			}
 			continue
 		}
 
 		if err := s.sendOne(ctx, msg); err != nil {
-			logger.Error("Failed to send message", "id", msg.ID, "error", err)
+			logger.Error("sending message", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
-			if updateErr := s.repo.UpdateStatus(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
-				logger.Error("Failed to update message status", "id", msg.ID, "error", updateErr)
+			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
+				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
 			}
 		} else {
 			metrics.MessagesProcessedTotal.WithLabelValues("sent").Inc()

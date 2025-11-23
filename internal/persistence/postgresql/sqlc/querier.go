@@ -15,6 +15,7 @@ type Querier interface {
 	MarkAsSent(ctx context.Context, arg MarkAsSentParams) error
 	ResetStuckProcessingMessages(ctx context.Context) (int64, error)
 	UpdateStatus(ctx context.Context, arg UpdateStatusParams) error
+	UpdateStatusWithRetry(ctx context.Context, arg UpdateStatusWithRetryParams) error
 }
 
 var _ Querier = (*Queries)(nil)

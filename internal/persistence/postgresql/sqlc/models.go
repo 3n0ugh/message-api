@@ -19,4 +19,5 @@ type Messages struct {
 	LockedAt   pgtype.Timestamp `json:"locked_at"`
 	SentAt     pgtype.Timestamp `json:"sent_at"`
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	FailedAt   pgtype.Timestamp `json:"failed_at"`
 }

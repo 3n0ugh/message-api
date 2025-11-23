@@ -16,6 +16,7 @@ const countUnsentMessages = `-- name: CountUnsentMessages :one
 SELECT COUNT(*)::bigint as count
 FROM messages
 WHERE status = 'UNSENT'
+   OR (status = 'FAILED' AND retry_count < 3 AND failed_at < NOW() - INTERVAL '5 minutes')
 `
 
 func (q *Queries) CountUnsentMessages(ctx context.Context) (int64, error) {
@@ -83,11 +84,12 @@ SET status = 'PROCESSING', locked_at = NOW()
 WHERE id IN (
     SELECT id FROM messages
     WHERE status = 'UNSENT'
+       OR (status = 'FAILED' AND retry_count < 3 AND failed_at < NOW() - INTERVAL '5 minutes')
     ORDER BY created_at ASC
     LIMIT $1
     FOR UPDATE SKIP LOCKED
 )
-RETURNING id, content, recipient, status, created_at, external_id, sent_at
+RETURNING id, content, recipient, status, created_at, external_id, sent_at, retry_count
 `
 
 type GetUnsentMessagesRow struct {
@@ -98,6 +100,7 @@ type GetUnsentMessagesRow struct {
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
 	ExternalID pgtype.Text      `json:"external_id"`
 	SentAt     pgtype.Timestamp `json:"sent_at"`
+	RetryCount pgtype.Int4      `json:"retry_count"`
 }
 
 func (q *Queries) GetUnsentMessages(ctx context.Context, limit int32) ([]GetUnsentMessagesRow, error) {
@@ -117,6 +120,7 @@ func (q *Queries) GetUnsentMessages(ctx context.Context, limit int32) ([]GetUnse
 			&i.CreatedAt,
 			&i.ExternalID,
 			&i.SentAt,
+			&i.RetryCount,
 		); err != nil {
 			return nil, err
 		}
@@ -177,5 +181,21 @@ type UpdateStatusParams struct {
 
 func (q *Queries) UpdateStatus(ctx context.Context, arg UpdateStatusParams) error {
 	_, err := q.db.Exec(ctx, updateStatus, arg.ID, arg.Status)
+	return err
+}
+
+const updateStatusWithRetry = `-- name: UpdateStatusWithRetry :exec
+UPDATE messages
+SET status = $2, retry_count = retry_count + 1, failed_at = CASE WHEN $2 = 'FAILED' THEN NOW() ELSE failed_at END
+WHERE id = $1
+`
+
+type UpdateStatusWithRetryParams struct {
+	ID     uuid.UUID `json:"id"`
+	Status string    `json:"status"`
+}
+
+func (q *Queries) UpdateStatusWithRetry(ctx context.Context, arg UpdateStatusWithRetryParams) error {
+	_, err := q.db.Exec(ctx, updateStatusWithRetry, arg.ID, arg.Status)
 	return err
 }

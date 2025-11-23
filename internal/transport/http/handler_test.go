@@ -29,6 +29,10 @@ func (m *mockMessageRepo) UpdateStatus(ctx context.Context, id uuid.UUID, status
 	return nil
 }
 
+func (m *mockMessageRepo) UpdateStatusWithRetry(ctx context.Context, id uuid.UUID, status domain.MessageStatus) error {
+	return nil
+}
+
 func (m *mockMessageRepo) MarkAsSent(ctx context.Context, id uuid.UUID, externalID string) error {
 	return nil
 }

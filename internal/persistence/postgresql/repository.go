@@ -48,6 +48,18 @@ func (r *Repository) UpdateStatus(ctx context.Context, id uuid.UUID, status doma
 	return nil
 }
 
+func (r *Repository) UpdateStatusWithRetry(ctx context.Context, id uuid.UUID, status domain.MessageStatus) error {
+	arg := sqlc.UpdateStatusWithRetryParams{
+		ID:     id,
+		Status: string(status),
+	}
+	err := r.q.UpdateStatusWithRetry(ctx, arg)
+	if err != nil {
+		return errors.Wrap(err, "Repository.UpdateStatusWithRetry")
+	}
+	return nil
+}
+
 func (r *Repository) MarkAsSent(ctx context.Context, id uuid.UUID, externalID string) error {
 	arg := sqlc.MarkAsSentParams{
 		ID:         id,
