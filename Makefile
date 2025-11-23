@@ -17,3 +17,19 @@ install-swag:
 
 swagger: install-swag
 	swag init -g cmd/api/main.go --output docs
+
+.PHONY: build
+build/linux:
+	GOOS=linux CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -a -v
+
+.PHONY: lint
+lint: init/lint
+	@echo 'Formatting code...'
+	fieldalignment -fix ./...
+	golangci-lint run -c .golangci.yml --timeout=5m -v --fix
+
+.PHONY: tidy
+tidy:
+	@echo 'Tidying and verifying module dependencies...'
+	go mod tidy -compat=1.25.4
+	go mod verify

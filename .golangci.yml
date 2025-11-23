@@ -1,0 +1,63 @@
+linters:
+  disable-all: true
+  enable:
+    - gofmt
+    - govet
+    - errcheck
+    - staticcheck
+    - gosimple
+    - ineffassign
+    - unused
+    - misspell
+    - gocyclo
+    - gosec
+    - revive
+    - whitespace
+    - gocritic
+    - gochecknoinits
+    - goconst
+    - godot
+    - err113
+    - goprintffuncname
+    - lll
+    - nakedret
+    - copyloopvar
+    - stylecheck
+    - typecheck
+    - unconvert
+    - unparam
+    - unused
+    - wsl
+linters-settings:
+  gocyclo:
+    min-complexity: 18
+  goconst:
+    min-len: 2
+    min-occurrences: 2
+  gosec:
+    excludes:
+      - G404  # Insecure random number source (math/rand)
+      - G115  # Integer overflow conversion (safe conversions with validation)
+  revive:
+    rules:
+      - name: exported
+        arguments:
+          - disableStutteringCheck
+  lll:
+    line-length: 140
+run:
+  deadline: 5m
+  tests: true
+issues:
+  exclude-files:
+    - ".*_test\\.go$"
+  exclude-dirs:
+    - vendor
+  exclude-rules:
+    - path: internal/transport/http/handler.go
+      linters:
+        - godot
+
+output:
+  print-issued-lines: true
+  print-linter-name: true
