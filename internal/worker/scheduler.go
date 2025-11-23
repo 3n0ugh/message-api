@@ -36,7 +36,9 @@ func (s *Scheduler) Start(interval time.Duration) {
 	}
 
 	s.running = true
+
 	metrics.SchedulerRunning.Set(1)
+
 	s.quit = make(chan struct{})
 	s.ticker = time.NewTicker(interval)
 
@@ -74,7 +76,9 @@ func (s *Scheduler) Stop() {
 	s.ticker.Stop()
 	close(s.quit)
 	s.running = false
+
 	metrics.SchedulerRunning.Set(0)
+
 	s.mu.Unlock()
 
 	s.wg.Wait()
@@ -101,11 +105,13 @@ func (s *Scheduler) processInitial() {
 	}
 
 	logger.Info("Processing all unsent messages on startup")
+
 	if err := s.service.ProcessAllUnsent(ctx); err != nil {
 		if errors.Is(ctx.Err(), context.Canceled) {
 			logger.Info("Initial processing cancelled")
 			return
 		}
+
 		logger.Error("processing initial unsent messages", "error", err)
 	}
 }

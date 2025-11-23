@@ -21,7 +21,7 @@ type mockMessageRepo struct {
 	getError     error
 }
 
-func (m *mockMessageRepo) GetUnsentMessages(ctx context.Context, limit int) ([]domain.Message, error) {
+func (m *mockMessageRepo) GetUnsentMessages(ctx context.Context, limit int32) ([]domain.Message, error) {
 	return nil, nil
 }
 
@@ -37,7 +37,7 @@ func (m *mockMessageRepo) MarkAsSent(ctx context.Context, id uuid.UUID, external
 	return nil
 }
 
-func (m *mockMessageRepo) GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]domain.Message, error) {
+func (m *mockMessageRepo) GetSentMessages(ctx context.Context, limit int32, cursor *time.Time) ([]domain.Message, error) {
 	if m.getError != nil {
 		return nil, m.getError
 	}

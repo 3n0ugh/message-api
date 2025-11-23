@@ -49,17 +49,20 @@ func main() {
 	}
 
 	ctx := context.Background()
+
 	dbPool, err := pgxpool.New(ctx, c.GetPostgresqlDSN())
 	if err != nil {
 		logger.Error("postgresql connection", "error", err.Error())
 		os.Exit(1)
 	}
-	defer dbPool.Close()
 
 	if err = dbPool.Ping(ctx); err != nil {
 		logger.Error("postgresql ping", "error", err.Error())
+		dbPool.Close()
 		os.Exit(1)
 	}
+
+	defer dbPool.Close()
 
 	logger.Info("postgresql connection succeed")
 

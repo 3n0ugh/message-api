@@ -49,11 +49,11 @@ func (m *Message) Validate() error {
 }
 
 type MessageRepository interface {
-	GetUnsentMessages(ctx context.Context, limit int) ([]Message, error)
+	GetUnsentMessages(ctx context.Context, limit int32) ([]Message, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status MessageStatus) error
 	UpdateStatusWithRetry(ctx context.Context, id uuid.UUID, status MessageStatus) error
 	MarkAsSent(ctx context.Context, id uuid.UUID, externalID string) error
-	GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]Message, error)
+	GetSentMessages(ctx context.Context, limit int32, cursor *time.Time) ([]Message, error)
 	ResetStuckProcessingMessages(ctx context.Context) (int64, error)
 	CountUnsentMessages(ctx context.Context) (int64, error)
 }

@@ -31,6 +31,7 @@ func NewLoggerMiddleware() fiber.Handler {
 		}
 
 		method := c.Method()
+
 		path := c.Route().Path
 		if path == "" {
 			path = c.Path()

@@ -19,6 +19,7 @@ func NewRepository(addr string) *Repository {
 	client := redis.NewClient(&redis.Options{
 		Addr: addr,
 	})
+
 	return &Repository{client: client}
 }
 
@@ -56,9 +57,10 @@ func (r *Repository) GetSentMessage(ctx context.Context, id uuid.UUID) (string, 
 	key := fmt.Sprintf("message:sent:%s", id.String())
 
 	val, err := r.client.Get(ctx, key).Result()
-	if err == redis.Nil {
+	if errors.Is(err, redis.Nil) {
 		return "", nil
 	}
+
 	if err != nil {
 		return "", errors.Wrap(err, "redis get")
 	}

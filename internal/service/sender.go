@@ -39,7 +39,11 @@ func NewSenderService(repo domain.MessageRepository, cache domain.MessageCacheRe
 }
 
 func (s *SenderService) ProcessBatch(ctx context.Context) error {
-	messages, err := s.repo.GetUnsentMessages(ctx, s.batchSize)
+	if s.batchSize > 2147483647 {
+		return errors.New("batch size exceeds maximum int32 value")
+	}
+
+	messages, err := s.repo.GetUnsentMessages(ctx, int32(s.batchSize))
 	if err != nil {
 		return errors.Wrap(err, "getting unsent messages")
 	}
@@ -60,9 +64,11 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 			logger.Error("Message validation failed", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
+
 			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
 				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
 			}
+
 			continue
 		}
 
@@ -70,6 +76,7 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 			logger.Error("sending message", "id", msg.ID, "error", err)
 			metrics.MessagesProcessedTotal.WithLabelValues("failed").Inc()
 			metrics.MessagesFailedTotal.Inc()
+
 			if updateErr := s.repo.UpdateStatusWithRetry(ctx, msg.ID, domain.StatusFailed); updateErr != nil {
 				logger.Error("updating message status", "id", msg.ID, "error", updateErr)
 			}
@@ -85,7 +92,9 @@ func (s *SenderService) ProcessBatch(ctx context.Context) error {
 func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	cacheStart := time.Now()
 	cachedExternalID, err := s.cache.GetSentMessage(ctx, msg.ID)
+
 	metrics.RedisOperationDuration.WithLabelValues("get").Observe(time.Since(cacheStart).Seconds())
+
 	if err != nil {
 		logger.Error("checking cache", "id", msg.ID, "error", err)
 		metrics.RedisOperationTotal.WithLabelValues("get", "error").Inc()
@@ -96,10 +105,12 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	if cachedExternalID != "" {
 		metrics.CacheHitTotal.Inc()
 		logger.Info("Message already sent (found in cache), updating DB", "id", msg.ID, "external_id", cachedExternalID)
+
 		if updateErr := s.repo.MarkAsSent(ctx, msg.ID, cachedExternalID); updateErr != nil {
 			logger.Error("updating DB after cache hit", "id", msg.ID, "error", updateErr)
 			return errors.Wrap(updateErr, "updating DB after cache hit")
 		}
+
 		return nil
 	}
 
@@ -109,6 +120,7 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 		"to":      msg.Recipient,
 		"content": msg.Content,
 	}
+
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return errors.Wrap(err, "marshaling payload")
@@ -123,12 +135,16 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 
 	webhookStart := time.Now()
 	resp, err := s.httpClient.Do(req)
+
 	webhookDuration := time.Since(webhookStart).Seconds()
+
 	if err != nil {
 		metrics.WebhookRequestDuration.WithLabelValues("error").Observe(webhookDuration)
 		metrics.WebhookRequestTotal.WithLabelValues("error").Inc()
+
 		return errors.Wrap(err, "sending request")
 	}
+
 	defer resp.Body.Close()
 
 	statusCode := strconv.Itoa(resp.StatusCode)
@@ -145,6 +161,7 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 	}
 
 	cacheSaveStart := time.Now()
+
 	if err = s.cache.SaveSentMessage(ctx, msg.ID, res.MessageID); err != nil {
 		logger.Error("caching message", "id", msg.ID, "error", err)
 		metrics.RedisOperationDuration.WithLabelValues("set").Observe(time.Since(cacheSaveStart).Seconds())
@@ -166,10 +183,15 @@ func (s *SenderService) sendOne(ctx context.Context, msg domain.Message) error {
 }
 
 func (s *SenderService) GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]domain.Message, error) {
-	messages, err := s.repo.GetSentMessages(ctx, limit, cursor)
+	if limit > 2147483647 {
+		return nil, errors.New("limit exceeds maximum int32 value")
+	}
+
+	messages, err := s.repo.GetSentMessages(ctx, int32(limit), cursor)
 	if err != nil {
 		return nil, errors.Wrap(err, "getting sent messages")
 	}
+
 	return messages, nil
 }
 
@@ -178,10 +200,12 @@ func (s *SenderService) RecoverStuckMessages(ctx context.Context) error {
 	if err != nil {
 		return errors.Wrap(err, "resetting stuck processing messages")
 	}
+
 	if count > 0 {
 		metrics.StuckMessagesRecovered.Add(float64(count))
 		logger.Info("Recovered stuck processing messages", "count", count)
 	}
+
 	return nil
 }
 
@@ -190,6 +214,7 @@ func (s *SenderService) GetUnsentCount(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, errors.Wrap(err, "counting unsent messages")
 	}
+
 	return count, nil
 }
 
@@ -205,6 +230,7 @@ func (s *SenderService) ProcessAllUnsent(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
+
 			return errors.Wrap(err, "processing batch during initial load")
 		}
 
@@ -213,6 +239,7 @@ func (s *SenderService) ProcessAllUnsent(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
+
 			return errors.Wrap(err, "checking unsent count during initial load")
 		}
 

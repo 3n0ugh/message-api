@@ -31,8 +31,8 @@ func (h *Handler) RegisterRoutes(app *fiber.App) {
 	api.Get("/messages/sent", h.ListSentMessages)
 }
 
-// @Summary      Start message scheduler
-// @Description  Starts the automatic message sending scheduler
+// @Summary      Start message scheduler.
+// @Description  Starts the automatic message sending scheduler.
 // @Tags         control
 // @Accept       json
 // @Produce      json
@@ -43,8 +43,8 @@ func (h *Handler) StartScheduler(c *fiber.Ctx) error {
 	return c.JSON(Response{Status: "Scheduler started"})
 }
 
-// @Summary      Stop message scheduler
-// @Description  Stops the automatic message sending scheduler
+// @Summary      Stop message scheduler.
+// @Description  Stops the automatic message sending scheduler.
 // @Tags         control
 // @Accept       json
 // @Produce      json
@@ -55,8 +55,8 @@ func (h *Handler) StopScheduler(c *fiber.Ctx) error {
 	return c.JSON(Response{Status: "Scheduler stopped"})
 }
 
-// @Summary      List sent messages
-// @Description  Retrieves a paginated list of messages that have been sent using cursor-based pagination
+// @Summary      List sent messages.
+// @Description  Retrieves a paginated list of messages that have been sent using cursor-based pagination.
 // @Tags         messages
 // @Accept       json
 // @Produce      json
@@ -75,6 +75,7 @@ func (h *Handler) ListSentMessages(c *fiber.Ctx) error {
 	}
 
 	var cursor *time.Time
+
 	if cursorStr != "" {
 		parsedCursor, err := time.Parse(time.RFC3339, cursorStr)
 		if err == nil {
@@ -85,12 +86,14 @@ func (h *Handler) ListSentMessages(c *fiber.Ctx) error {
 	messages, err := h.service.GetSentMessages(c.Context(), limit, cursor)
 	if err != nil {
 		logger.Error("Retrieving sent messages", "error", err.Error())
+
 		return c.Status(fiber.StatusInternalServerError).JSON(ErrorResponse{
 			Error: "Retrieving sent messages",
 		})
 	}
 
 	var nextCursor *string
+
 	if len(messages) > 0 && len(messages) == limit {
 		lastMessage := messages[len(messages)-1]
 		if lastMessage.SentAt != nil {
@@ -113,6 +116,7 @@ func mapDomainMessagesToResponse(messages []domain.Message) []MessageResponse {
 	for i, msg := range messages {
 		result[i] = mapDomainMessageToResponse(msg)
 	}
+
 	return result
 }
 

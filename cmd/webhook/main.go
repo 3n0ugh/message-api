@@ -3,10 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/3n0ugh/message-api/internal/tools/logger"
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/3n0ugh/message-api/internal/tools/logger"
 
 	"log/slog"
 
@@ -34,8 +35,16 @@ func main() {
 	http.HandleFunc("/send", handleWebhook)
 	http.HandleFunc("/health", handleHealth)
 
+	server := &http.Server{
+		Addr:         ":" + port,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+
 	logger.Info("Webhook service starting", "port", port)
-	if err := http.ListenAndServe(":"+port, nil); err != nil {
+
+	if err := server.ListenAndServe(); err != nil {
 		logger.Error("webhook service listen failed", "error", err.Error())
 		os.Exit(1)
 	}
@@ -68,12 +77,20 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(response)
+
+	err := json.NewEncoder(w).Encode(response)
+	if err != nil {
+		return
+	}
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+
+	_, err := w.Write([]byte("OK"))
+	if err != nil {
+		return
+	}
 }
 
 func generateMessageID() string {

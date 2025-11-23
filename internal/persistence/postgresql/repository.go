@@ -23,8 +23,8 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	}
 }
 
-func (r *Repository) GetUnsentMessages(ctx context.Context, limit int) ([]domain.Message, error) {
-	rows, err := r.q.GetUnsentMessages(ctx, int32(limit))
+func (r *Repository) GetUnsentMessages(ctx context.Context, limit int32) ([]domain.Message, error) {
+	rows, err := r.q.GetUnsentMessages(ctx, limit)
 	if err != nil {
 		return nil, errors.Wrap(err, "Repository.GetUnsentMessages")
 	}
@@ -33,6 +33,7 @@ func (r *Repository) GetUnsentMessages(ctx context.Context, limit int) ([]domain
 	for i, row := range rows {
 		msgs[i] = r.mapRowToMessage(row)
 	}
+
 	return msgs, nil
 }
 
@@ -41,10 +42,12 @@ func (r *Repository) UpdateStatus(ctx context.Context, id uuid.UUID, status doma
 		ID:     id,
 		Status: string(status),
 	}
+
 	err := r.q.UpdateStatus(ctx, arg)
 	if err != nil {
 		return errors.Wrap(err, "Repository.UpdateStatus")
 	}
+
 	return nil
 }
 
@@ -53,10 +56,12 @@ func (r *Repository) UpdateStatusWithRetry(ctx context.Context, id uuid.UUID, st
 		ID:     id,
 		Status: string(status),
 	}
+
 	err := r.q.UpdateStatusWithRetry(ctx, arg)
 	if err != nil {
 		return errors.Wrap(err, "Repository.UpdateStatusWithRetry")
 	}
+
 	return nil
 }
 
@@ -65,23 +70,26 @@ func (r *Repository) MarkAsSent(ctx context.Context, id uuid.UUID, externalID st
 		ID:         id,
 		ExternalID: pgtype.Text{String: externalID, Valid: true},
 	}
+
 	err := r.q.MarkAsSent(ctx, arg)
 	if err != nil {
 		return errors.Wrap(err, "Repository.MarkAsSent")
 	}
+
 	return nil
 }
 
-func (r *Repository) GetSentMessages(ctx context.Context, limit int, cursor *time.Time) ([]domain.Message, error) {
+func (r *Repository) GetSentMessages(ctx context.Context, limit int32, cursor *time.Time) ([]domain.Message, error) {
 	var cursorValue pgtype.Timestamp
 	if cursor != nil {
 		cursorValue = pgtype.Timestamp{Time: *cursor, Valid: true}
 	}
 
 	arg := sqlc.GetSentMessagesWithCursorParams{
-		Limit:  int32(limit),
+		Limit:  limit,
 		Cursor: cursorValue,
 	}
+
 	rows, err := r.q.GetSentMessagesWithCursor(ctx, arg)
 	if err != nil {
 		return nil, errors.Wrap(err, "Repository.GetSentMessages")
@@ -91,6 +99,7 @@ func (r *Repository) GetSentMessages(ctx context.Context, limit int, cursor *tim
 	for i, row := range rows {
 		msgs[i] = r.mapSentRowToMessageWithCursor(row)
 	}
+
 	return msgs, nil
 }
 
@@ -99,6 +108,7 @@ func (r *Repository) ResetStuckProcessingMessages(ctx context.Context) (int64, e
 	if err != nil {
 		return 0, errors.Wrap(err, "Repository.ResetStuckProcessingMessages")
 	}
+
 	return count, nil
 }
 
@@ -107,6 +117,7 @@ func (r *Repository) CountUnsentMessages(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, errors.Wrap(err, "Repository.CountUnsentMessages")
 	}
+
 	return count, nil
 }
 

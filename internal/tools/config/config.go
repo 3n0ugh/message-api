@@ -71,27 +71,35 @@ func (c *Config) Validate() error {
 	if c.Postgresql.Host == "" {
 		return errors.New("postgresql host is required")
 	}
+
 	if c.Postgresql.Port <= 0 || c.Postgresql.Port > 65535 {
 		return errors.New("postgresql port must be between 1 and 65535")
 	}
+
 	if c.Postgresql.User == "" {
 		return errors.New("postgresql user is required")
 	}
+
 	if c.Postgresql.Database == "" {
 		return errors.New("postgresql database is required")
 	}
+
 	if c.Redis.Addr == "" {
 		return errors.New("redis address is required")
 	}
+
 	if c.Webhook.URL == "" {
 		return errors.New("webhook URL is required")
 	}
+
 	if c.Scheduler.BatchSize <= 0 {
 		return errors.New("batch size must be greater than 0")
 	}
+
 	if c.Scheduler.Interval <= 0 {
 		return errors.New("interval must be greater than 0")
 	}
+
 	return nil
 }
 
