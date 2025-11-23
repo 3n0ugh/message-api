@@ -18,6 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
+  "id": 1,
   "links": [],
   "liveNow": false,
   "panels": [
@@ -100,7 +101,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(message_processed_total[5m])",
+          "expr": "rate(message_processed_total[$__interval])",
           "legendFormat": "{{status}}",
           "range": true,
           "refId": "A"
@@ -188,7 +189,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(message_sent_total[5m])",
+          "expr": "rate(message_sent_total[$__interval])",
           "legendFormat": "Sent",
           "range": true,
           "refId": "A"
@@ -198,7 +199,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(message_failed_total[5m])",
+          "expr": "rate(message_failed_total[$__interval])",
           "legendFormat": "Failed",
           "refId": "B"
         }
@@ -207,7 +208,10 @@
       "type": "timeseries"
     },
     {
-      "datasource": {},
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -240,7 +244,9 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": [
+            "lastNotNull"
+          ],
           "fields": "",
           "values": false
         },
@@ -255,17 +261,24 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "editorMode": "code",
-          "expr": "message_sent_total",
+          "disableTextWrap": false,
+          "editorMode": "builder",
+          "expr": "increase(message_sent_total[24h])",
+          "fullMetaSearch": false,
+          "includeNullMetadata": true,
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "useBackend": false
         }
       ],
       "title": "Total Messages Sent",
       "type": "stat"
     },
     {
-      "datasource": {},
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -298,7 +311,9 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": [
+            "lastNotNull"
+          ],
           "fields": "",
           "values": false
         },
@@ -313,10 +328,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "editorMode": "code",
-          "expr": "message_failed_total",
+          "disableTextWrap": false,
+          "editorMode": "builder",
+          "expr": "increase(message_failed_total[24h])",
+          "fullMetaSearch": false,
+          "includeNullMetadata": true,
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "useBackend": false
         }
       ],
       "title": "Total Messages Failed",
@@ -374,7 +393,9 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": [
+            "lastNotNull"
+          ],
           "fields": "",
           "values": false
         },
@@ -432,7 +453,9 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": ["lastNotNull"],
+          "calcs": [
+            "lastNotNull"
+          ],
           "fields": "",
           "values": false
         },
@@ -535,7 +558,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, rate(batch_processing_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.95, rate(batch_processing_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p95",
           "range": true,
           "refId": "A"
@@ -545,7 +568,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, rate(batch_processing_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.50, rate(batch_processing_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p50",
           "refId": "B"
         },
@@ -554,7 +577,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(batch_processing_duration_seconds_sum[5m]) / rate(batch_processing_duration_seconds_count[5m])",
+          "expr": "rate(batch_processing_duration_seconds_sum[$__interval]) / rate(batch_processing_duration_seconds_count[$__interval])",
           "legendFormat": "avg",
           "refId": "C"
         }
@@ -641,7 +664,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, rate(webhook_request_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.95, rate(webhook_request_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p95 {{status}}",
           "range": true,
           "refId": "A"
@@ -651,7 +674,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, rate(webhook_request_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.50, rate(webhook_request_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p50 {{status}}",
           "refId": "B"
         }
@@ -738,7 +761,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(webhook_request_total[5m])",
+          "expr": "rate(webhook_request_total[$__interval])",
           "legendFormat": "{{status}}",
           "range": true,
           "refId": "A"
@@ -826,7 +849,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(http_request_total[5m])",
+          "expr": "rate(http_request_total[$__interval])",
           "legendFormat": "{{method}} {{path}} {{status}}",
           "range": true,
           "refId": "A"
@@ -914,7 +937,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p95 {{method}} {{path}}",
           "range": true,
           "refId": "A"
@@ -924,7 +947,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p50 {{method}} {{path}}",
           "refId": "B"
         }
@@ -1014,7 +1037,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(cache_hit_total[5m])",
+          "expr": "rate(cache_hit_total[$__interval])",
           "legendFormat": "Cache Hits",
           "range": true,
           "refId": "A"
@@ -1025,7 +1048,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(cache_miss_total[5m])",
+          "expr": "rate(cache_miss_total[$__interval])",
           "legendFormat": "Cache Misses",
           "range": true,
           "refId": "B"
@@ -1078,7 +1101,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               }
             ]
           },
@@ -1112,7 +1136,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, rate(redis_operation_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.95, rate(redis_operation_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p95 {{operation}}",
           "range": true,
           "refId": "A"
@@ -1122,7 +1146,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, rate(redis_operation_duration_seconds_bucket[5m]))",
+          "expr": "histogram_quantile(0.50, rate(redis_operation_duration_seconds_bucket[$__interval]))",
           "legendFormat": "p50 {{operation}}",
           "refId": "B"
         }
@@ -1174,7 +1198,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               }
             ]
           },
@@ -1208,7 +1233,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(redis_operation_total[5m])",
+          "expr": "rate(redis_operation_total[$__interval])",
           "legendFormat": "{{operation}} {{status}}",
           "range": true,
           "refId": "A"
@@ -1220,7 +1245,10 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["message-api", "monitoring"],
+  "tags": [
+    "message-api",
+    "monitoring"
+  ],
   "templating": {
     "list": []
   },
