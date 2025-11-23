@@ -3,7 +3,7 @@
     "addr": "localhost:6379"
   },
   "webhook": {
-    "url": "https://webhook.site/c3f13233-1ed4-429e-9649-8133b3b9c9cd"
+    "url": "https://webhook.site/81d1906f-b7c0-4a09-b672-72e29f95e6a4"
   },
   "scheduler": {
     "batch_size": 2,
