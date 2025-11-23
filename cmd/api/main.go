@@ -2,12 +2,22 @@ package main
 
 import (
 	"context"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"log/slog"
+
 	"github.com/3n0ugh/message-api/internal/config"
 	"github.com/3n0ugh/message-api/internal/logger"
 	"github.com/3n0ugh/message-api/internal/persistence/postgresql"
+	"github.com/3n0ugh/message-api/internal/persistence/redis"
+	"github.com/3n0ugh/message-api/internal/service"
+	"github.com/3n0ugh/message-api/internal/transport/http"
+	"github.com/3n0ugh/message-api/internal/worker"
+	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"log/slog"
-	"os"
 )
 
 func main() {
@@ -33,6 +43,9 @@ func main() {
 	}
 
 	logger.Info("postgresql connection succeed")
+
+	redisRepo := redis.NewRepository(c.GetRedisAddr())
+	defer redisRepo.Close()
 
 	postgresqlRepo := postgresql.NewRepository(dbPool)
 
