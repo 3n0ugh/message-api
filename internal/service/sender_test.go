@@ -14,12 +14,12 @@ import (
 )
 
 type mockMessageRepository struct {
-	messages           []domain.Message
 	getUnsentError     error
 	updateStatusError  error
 	markAsSentError    error
-	getSentMessages    []domain.Message
 	getSentError       error
+	messages           []domain.Message
+	getSentMessages    []domain.Message
 	updateStatusCalled bool
 	markAsSentCalled   bool
 }
@@ -63,8 +63,8 @@ func (m *mockMessageRepository) CountUnsentMessages(ctx context.Context) (int64,
 
 type mockMessageCacheRepository struct {
 	saveError      error
-	getSentMessage string
 	getError       error
+	getSentMessage string
 }
 
 func (m *mockMessageCacheRepository) SaveSentMessage(ctx context.Context, id uuid.UUID, externalID string) error {
@@ -80,12 +80,12 @@ func (m *mockMessageCacheRepository) GetSentMessage(ctx context.Context, id uuid
 
 func TestSenderService_ProcessBatch(t *testing.T) {
 	tests := []struct {
-		name           string
 		repo           *mockMessageRepository
 		cache          *mockMessageCacheRepository
+		validateResult func(*testing.T, *mockMessageRepository, *mockMessageCacheRepository)
+		name           string
 		webhookURL     string
 		expectedError  bool
-		validateResult func(*testing.T, *mockMessageRepository, *mockMessageCacheRepository)
 	}{
 		{
 			name: "successful batch processing",
@@ -208,10 +208,10 @@ func TestSenderService_ProcessBatch(t *testing.T) {
 
 func TestSenderService_GetSentMessages(t *testing.T) {
 	tests := []struct {
-		name          string
 		repo          *mockMessageRepository
-		limit         int
 		cursor        *time.Time
+		name          string
+		limit         int
 		expectedError bool
 	}{
 		{

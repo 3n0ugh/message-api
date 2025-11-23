@@ -27,13 +27,13 @@ const (
 )
 
 type Message struct {
-	ID         uuid.UUID     `json:"id"`
+	CreatedAt  time.Time     `json:"created_at"`
+	ExternalID *string       `json:"external_id,omitempty"`
+	SentAt     *time.Time    `json:"sent_at,omitempty"`
 	Content    string        `json:"content"`
 	Recipient  string        `json:"recipient"`
 	Status     MessageStatus `json:"status"`
-	ExternalID *string       `json:"external_id,omitempty"`
-	SentAt     *time.Time    `json:"sent_at,omitempty"`
-	CreatedAt  time.Time     `json:"created_at"`
+	ID         uuid.UUID     `json:"id"`
 }
 
 func (m *Message) Validate() error {

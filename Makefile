@@ -20,16 +20,23 @@ swagger: install-swag
 
 .PHONY: build
 build/linux:
-	GOOS=linux CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -a -v
+	GOOS=linux CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -a -v ./cmd/api/main.go
 
 .PHONY: lint
 lint: init/lint
 	@echo 'Formatting code...'
-	fieldalignment -fix ./...
-	golangci-lint run -c .golangci.yml --timeout=5m -v --fix
+	golangci-lint run -c .golangci.yml --timeout=5m -v
 
 .PHONY: tidy
 tidy:
 	@echo 'Tidying and verifying module dependencies...'
 	go mod tidy -compat=1.25.4
 	go mod verify
+
+.PHONY: init/lint  init/vulnCheck
+init/lint:
+	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+
+.PHONY: init/vulnCheck
+init/vulnCheck:
+	go install golang.org/x/vuln/cmd/govulncheck@latest

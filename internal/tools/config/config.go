@@ -10,18 +10,18 @@ import (
 )
 
 type Config struct {
-	Postgresql Postgresql `json:"postgresql"`
 	Redis      Redis      `json:"redis"`
 	Webhook    Webhook    `json:"webhook"`
+	Postgresql Postgresql `json:"postgresql"`
 	Scheduler  Scheduler  `json:"scheduler"`
 }
 
 type Postgresql struct {
 	Host     string `json:"host"`
-	Port     int    `json:"port"`
 	User     string `json:"user"`
 	Password string `json:"password"`
 	Database string `json:"database"`
+	Port     int    `json:"port"`
 }
 
 type Redis struct {
